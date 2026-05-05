@@ -54,6 +54,12 @@ pub struct MoveRequest {
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct TrashRequest {
+    pub asset_ids: Vec<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub enum MoveTargetKind {
     Selects,
     Rejects,

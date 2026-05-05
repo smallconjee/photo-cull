@@ -1,9 +1,17 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { open } from '@tauri-apps/plugin-dialog';
-import { quickMoveShortcutOptions, useCatalogStore } from '../stores/catalog';
+import {
+  closeWindow as closeAppWindow,
+  minimizeWindow as minimizeAppWindow,
+  startWindowDragging,
+  toggleMaximizeWindow as toggleMaximizeAppWindow
+} from '../api';
+import appIconUrl from '../assets/app-icon.png';
+import { useCatalogStore } from '../stores/catalog';
 
 const catalog = useCatalogStore();
-const starFilters = [1, 2, 3, 4, 5] as const;
+const title = computed(() => (catalog.rootPath ? catalog.rootPath.split(/[\\/]/).filter(Boolean).at(-1) : 'Photo Cull'));
 
 async function chooseFolder() {
   if ('__TAURI_INTERNALS__' in window) {
@@ -22,128 +30,62 @@ async function chooseFolder() {
   await catalog.openFolder('C:/Photos/Demo');
 }
 
-async function chooseQuickMoveFolder() {
+async function minimizeWindow() {
   if ('__TAURI_INTERNALS__' in window) {
-    const selected = await open({
-      directory: true,
-      multiple: true,
-      title: '选择一个或多个快捷移动目标文件夹'
-    });
-
-    if (typeof selected === 'string') {
-      catalog.addQuickMoveTarget(selected);
-    } else if (Array.isArray(selected)) {
-      selected.forEach((path) => catalog.addQuickMoveTarget(path));
-    }
-    return;
+    await minimizeAppWindow();
   }
-
-  catalog.addQuickMoveTarget('C:/Photos/Selects');
 }
 
-function updateShortcut(targetId: string, event: Event) {
-  catalog.updateQuickMoveShortcut(targetId, (event.target as HTMLSelectElement).value);
+async function toggleMaximizeWindow() {
+  if ('__TAURI_INTERNALS__' in window) {
+    await toggleMaximizeAppWindow();
+  }
 }
+
+async function closeWindow() {
+  if ('__TAURI_INTERNALS__' in window) {
+    await closeAppWindow();
+  }
+}
+
+async function dragWindow(event: MouseEvent) {
+  if (event.button !== 0 || !('__TAURI_INTERNALS__' in window)) return;
+  await startWindowDragging();
+}
+
 </script>
 
 <template>
   <header class="toolbar">
-    <div class="brand">
-      <span class="brand-mark">PC</span>
-      <div>
-        <strong>Photo Cull</strong>
-        <small>{{ catalog.rootPath || 'Windows-first local culling' }}</small>
+    <div class="toolbar-top">
+      <div class="brand" data-tauri-drag-region @mousedown="dragWindow">
+        <img class="brand-mark" :src="appIconUrl" alt="" data-tauri-drag-region />
+        <div data-tauri-drag-region>
+          <strong>{{ title }}</strong>
+          <small>{{ catalog.rootPath || '打开一个文件夹开始筛选' }}</small>
+        </div>
+      </div>
+
+      <div class="toolbar-drag-spacer" data-tauri-drag-region @mousedown="dragWindow"></div>
+
+      <div class="toolbar-actions">
+        <button type="button" class="primary-action" @click="chooseFolder">打开文件夹</button>
+        <button type="button" @click="catalog.setViewMode(catalog.viewMode === 'grid' ? 'viewer' : 'grid')">
+          {{ catalog.viewMode === 'grid' ? '整理流' : '缩略图' }}
+        </button>
       </div>
     </div>
 
-    <nav class="toolbar-actions" aria-label="Primary actions">
-      <button type="button" class="primary" @click="chooseFolder">打开文件夹</button>
-      <button type="button" @click="chooseQuickMoveFolder">添加目标</button>
-      <button
-        type="button"
-        :disabled="!catalog.activeQuickMoveTarget"
-        title="快捷键：D"
-        @click="catalog.moveFocusedToQuickFolder()"
-      >
-        移动到当前目标
-      </button>
-    </nav>
+    <div class="toolbar-status" data-tauri-drag-region @mousedown="dragWindow">
+      <span>{{ catalog.filterMode.toUpperCase() }}</span>
+      <strong>{{ catalog.filteredAssets.length }} / {{ catalog.assets.length }}</strong>
+      <small v-if="catalog.focusedAsset">{{ catalog.focusedAsset.displayName }}</small>
+    </div>
 
-    <nav class="filter-bar" aria-label="Filters">
-      <button
-        type="button"
-        :class="{ active: catalog.filterMode === 'all' }"
-        @click="catalog.setFilterMode('all')"
-      >
-        全部
-      </button>
-      <button
-        type="button"
-        :class="{ active: catalog.filterMode === 'selects' }"
-        @click="catalog.setFilterMode('selects')"
-      >
-        已选
-      </button>
-      <button
-        type="button"
-        :class="{ active: catalog.filterMode === 'rejected' }"
-        @click="catalog.setFilterMode('rejected')"
-      >
-        Reject
-      </button>
-      <button
-        v-for="rating in starFilters"
-        :key="rating"
-        type="button"
-        class="star-filter"
-        :class="{ active: catalog.filterMode === `star${rating}` }"
-        @click="catalog.setFilterMode(`star${rating}` as const)"
-      >
-        {{ rating }}★
-      </button>
-    </nav>
-
-    <section class="target-strip" aria-label="快捷目标文件夹">
-      <span class="target-label">移动目标</span>
-      <div
-        v-for="(target, index) in catalog.quickMoveTargets"
-        :key="target.id"
-        class="target-item"
-        :class="{ active: catalog.activeQuickMoveTarget?.id === target.id }"
-        @contextmenu.prevent="catalog.removeQuickMoveTarget(target.id)"
-      >
-        <button
-          type="button"
-          class="target-chip"
-          :title="`${target.path}\n${target.shortcut || '未设置快捷键'} 移动到这里`"
-          @click="catalog.moveFocusedToQuickFolder(index)"
-        >
-          <span>{{ target.shortcut || index + 1 }}</span>
-          {{ target.label }}
-        </button>
-        <select
-          class="shortcut-select"
-          :value="target.shortcut"
-          title="设置快捷键"
-          @change="updateShortcut(target.id, $event)"
-        >
-          <option value="">无快捷键</option>
-          <option v-for="shortcut in quickMoveShortcutOptions" :key="shortcut" :value="shortcut">
-            {{ shortcut }}
-          </option>
-        </select>
-        <button
-          type="button"
-          class="target-remove"
-          title="移除目标"
-          @click="catalog.removeQuickMoveTarget(target.id)"
-        >
-          ×
-        </button>
-      </div>
-      <span v-if="catalog.quickMoveTargets.length === 0" class="target-empty">
-        先添加常用分类目录，例如 精修 / 客片 / 废片 / 家人 / 风景
-      </span>
-    </section>
+    <div class="window-controls">
+      <button type="button" aria-label="最小化" title="最小化" @click="minimizeWindow">－</button>
+      <button type="button" aria-label="最大化或还原" title="最大化或还原" @click="toggleMaximizeWindow">□</button>
+      <button type="button" class="close-window" aria-label="关闭" title="关闭" @click="closeWindow">×</button>
+    </div>
   </header>
 </template>

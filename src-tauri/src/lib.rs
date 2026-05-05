@@ -1,7 +1,10 @@
 mod commands;
 mod core;
 
-use commands::{move_assets, preview_data_url, scan_folder, set_rating, toggle_reject, undo_last};
+use commands::{
+    move_assets, preview_data_url, scan_folder, set_rating, toggle_reject, trash_assets, undo_last,
+    window_close, window_minimize, window_start_dragging, window_toggle_maximize,
+};
 use core::catalog::CatalogState;
 use std::sync::Mutex;
 
@@ -27,7 +30,12 @@ pub fn run() {
             set_rating,
             toggle_reject,
             move_assets,
-            undo_last
+            trash_assets,
+            undo_last,
+            window_minimize,
+            window_toggle_maximize,
+            window_close,
+            window_start_dragging
         ])
         .run(tauri::generate_context!())
         .expect("error while running Photo Cull");

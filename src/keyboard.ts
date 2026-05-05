@@ -16,6 +16,12 @@ export function installKeyboardShortcuts(pinia: Pinia) {
       return;
     }
 
+    if (event.ctrlKey && event.key.toLowerCase() === 'a' && catalog.filterMode === 'rejected') {
+      event.preventDefault();
+      catalog.selectAllFiltered();
+      return;
+    }
+
     const quickMoveShortcut = shortcutFromEvent(event);
     if (
       quickMoveShortcut &&
@@ -23,6 +29,12 @@ export function installKeyboardShortcuts(pinia: Pinia) {
     ) {
       event.preventDefault();
       void catalog.moveFocusedByShortcut(quickMoveShortcut);
+      return;
+    }
+
+    if (!event.altKey && !event.ctrlKey && !event.metaKey && /^[1-9]$/.test(event.key)) {
+      event.preventDefault();
+      void catalog.moveFocusedToQuickFolder(Number(event.key) - 1);
       return;
     }
 
@@ -45,14 +57,14 @@ export function installKeyboardShortcuts(pinia: Pinia) {
       catalog.setViewMode('grid');
       return;
     }
-    if (!event.altKey && !event.ctrlKey && !event.metaKey && /^[0-5]$/.test(event.key)) {
+    if (event.key === 'Delete' || event.key === 'Backspace') {
       event.preventDefault();
-      void catalog.rateFocused(Number(event.key));
+      void catalog.deleteFocused();
       return;
     }
     if (event.key.toLowerCase() === 'x') {
       event.preventDefault();
-      void catalog.rejectFocused();
+      void catalog.deleteFocused();
       return;
     }
     if (event.key.toLowerCase() === 'm') {
@@ -67,7 +79,7 @@ export function installKeyboardShortcuts(pinia: Pinia) {
     }
     if (event.key.toLowerCase() === 'f') {
       event.preventDefault();
-      catalog.setFilterMode(catalog.filterMode === 'selects' ? 'all' : 'selects');
+      void catalog.favoriteFocused();
     }
   });
 }

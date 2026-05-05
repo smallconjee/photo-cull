@@ -1,11 +1,26 @@
 use super::{
     scanner::path_to_string,
-    types::{LogicalAsset, MoveRequest, MoveTargetKind},
+    types::{LogicalAsset, MoveRequest, MoveTargetKind, TrashRequest},
 };
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     fs,
     path::{Path, PathBuf},
+};
+
+#[cfg(windows)]
+use std::os::windows::ffi::OsStrExt;
+
+#[cfg(windows)]
+use windows::{
+    core::PCWSTR,
+    Win32::{
+        Foundation::HWND,
+        UI::Shell::{
+            SHFileOperationW, FO_DELETE, FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_NOERRORUI,
+            FOF_SILENT, SHFILEOPSTRUCTW,
+        },
+    },
 };
 
 #[derive(Debug, Clone)]
@@ -84,6 +99,40 @@ pub fn undo_action(
     }
 }
 
+pub fn trash_assets(assets: &mut Vec<LogicalAsset>, request: TrashRequest) -> Result<Vec<String>, String> {
+    let requested: HashSet<String> = request.asset_ids.into_iter().collect();
+    if requested.is_empty() {
+        return Err("请选择要删除到回收站的照片。".to_string());
+    }
+
+    let mut deleted_asset_ids = Vec::new();
+    let mut file_paths = Vec::new();
+
+    for asset in assets.iter().filter(|asset| requested.contains(&asset.id)) {
+        deleted_asset_ids.push(asset.id.clone());
+        for file in &asset.files {
+            let path = PathBuf::from(&file.path);
+            if path.exists() {
+                file_paths.push(path);
+            }
+        }
+    }
+
+    if deleted_asset_ids.is_empty() {
+        return Err("找不到要删除的照片。".to_string());
+    }
+    if file_paths.is_empty() {
+        return Err("没有找到可删除的物理文件，请重新扫描目录。".to_string());
+    }
+
+    for path in &file_paths {
+        trash_file(path)?;
+    }
+
+    assets.retain(|asset| !requested.contains(&asset.id));
+    Ok(deleted_asset_ids)
+}
+
 fn undo_move(assets: &mut [LogicalAsset], files: Vec<MovedFile>) -> Result<Vec<LogicalAsset>, String> {
     let mut touched = Vec::new();
 
@@ -119,6 +168,41 @@ fn undo_move(assets: &mut [LogicalAsset], files: Vec<MovedFile>) -> Result<Vec<L
     }
 
     Ok(touched)
+}
+
+#[cfg(windows)]
+fn trash_file(path: &Path) -> Result<(), String> {
+    let from = double_null_terminated_path(path);
+    let mut operation = SHFILEOPSTRUCTW {
+        hwnd: HWND::default(),
+        wFunc: FO_DELETE,
+        pFrom: PCWSTR(from.as_ptr()),
+        pTo: PCWSTR::null(),
+        fFlags: (FOF_ALLOWUNDO.0 | FOF_NOCONFIRMATION.0 | FOF_NOERRORUI.0 | FOF_SILENT.0) as u16,
+        ..Default::default()
+    };
+
+    let result = unsafe { SHFileOperationW(&mut operation) };
+    if result != 0 {
+        return Err(format!("删除到回收站失败：{} (Windows 错误码 {result})", path.display()));
+    }
+    if operation.fAnyOperationsAborted.as_bool() {
+        return Err(format!("删除到回收站已取消：{}", path.display()));
+    }
+    Ok(())
+}
+
+#[cfg(windows)]
+fn double_null_terminated_path(path: &Path) -> Vec<u16> {
+    let mut wide: Vec<u16> = path.as_os_str().encode_wide().collect();
+    wide.push(0);
+    wide.push(0);
+    wide
+}
+
+#[cfg(not(windows))]
+fn trash_file(_path: &Path) -> Result<(), String> {
+    Err("当前版本只在 Windows 上支持删除到回收站。".to_string())
 }
 
 fn update_file_path(asset: &mut LogicalAsset, file_id: &str, new_path: &Path) -> Result<(), String> {

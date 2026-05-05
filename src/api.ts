@@ -37,6 +37,10 @@ export interface MoveRequest {
   targetPath?: string | null;
 }
 
+export interface TrashRequest {
+  assetIds: string[];
+}
+
 const isTauri = '__TAURI_INTERNALS__' in window;
 
 export async function scanFolder(rootPath: string): Promise<ScanResult> {
@@ -106,6 +110,26 @@ export async function moveAssets(request: MoveRequest): Promise<LogicalAsset[]> 
   return invoke<LogicalAsset[]>('move_assets', { request });
 }
 
+export async function trashAssets(request: TrashRequest): Promise<string[]> {
+  return invoke<string[]>('trash_assets', { request });
+}
+
 export async function undoLast(): Promise<LogicalAsset[]> {
   return invoke<LogicalAsset[]>('undo_last');
+}
+
+export async function minimizeWindow(): Promise<void> {
+  return invoke('window_minimize');
+}
+
+export async function toggleMaximizeWindow(): Promise<void> {
+  return invoke('window_toggle_maximize');
+}
+
+export async function closeWindow(): Promise<void> {
+  return invoke('window_close');
+}
+
+export async function startWindowDragging(): Promise<void> {
+  return invoke('window_start_dragging');
 }

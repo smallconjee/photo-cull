@@ -10,38 +10,26 @@ const asset = computed(() => catalog.focusedAsset);
 
 <template>
   <main class="viewer">
-    <section class="viewer-stage" @click="catalog.setViewMode('grid')">
-      <PreviewImage v-if="asset" :asset="asset" mode="viewer" />
-    </section>
-
-    <aside class="metadata-panel" v-if="asset">
-      <header>
-        <strong>{{ asset.displayName }}</strong>
-        <span v-if="asset.rejected" class="danger">Reject</span>
-        <span v-else>{{ asset.rating ? `${asset.rating} 星` : '未评分' }}</span>
-      </header>
-
-      <dl>
-        <template v-for="file in asset.files" :key="file.id">
-          <dt>{{ file.role.toUpperCase() }}</dt>
-          <dd>{{ file.fileName }}</dd>
-        </template>
-      </dl>
-
-      <div class="metadata-actions">
-        <button type="button" @click="catalog.rateFocused(5)">5 星</button>
-        <button type="button" @click="catalog.rejectFocused()">Reject</button>
-        <button type="button" @click="catalog.moveFocused('selects')">移动到 selects</button>
-        <button type="button" @click="catalog.moveFocusedToQuickFolder()">移动到目标文件夹</button>
-        <button
-          v-for="(target, index) in catalog.quickMoveTargets.slice(0, 9)"
-          :key="target.id"
-          type="button"
-          @click="catalog.moveFocusedToQuickFolder(index)"
-        >
-          {{ target.shortcut || index + 1 }}. {{ target.label }}
-        </button>
+    <section class="viewer-stage">
+      <div class="viewer-heading">
+        <span>UNSORTED</span>
+        <strong>{{ catalog.focusIndex + 1 }} / {{ catalog.filteredAssets.length }}</strong>
       </div>
-    </aside>
+
+      <div v-if="asset" class="photo-frame" @dblclick="catalog.setViewMode('grid')">
+        <PreviewImage :asset="asset" mode="viewer" />
+      </div>
+      <div v-else class="viewer-empty">
+        <h1>没有可整理的照片</h1>
+        <p>打开一个文件夹，或切换左侧筛选。</p>
+      </div>
+
+      <div v-if="asset" class="decision-hint">
+        <span>Delete 放入待删除</span>
+        <span>F 收藏</span>
+        <span>1-9 归类</span>
+        <span>Ctrl+Z 撤销</span>
+      </div>
+    </section>
   </main>
 </template>

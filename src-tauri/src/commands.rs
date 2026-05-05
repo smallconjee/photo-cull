@@ -1,13 +1,37 @@
 use crate::{
     core::{
         actions,
-        types::{FileRole, LogicalAsset, MoveRequest, ScanResult},
+        types::{FileRole, LogicalAsset, MoveRequest, ScanResult, TrashRequest},
     },
     AppState,
 };
 use base64::{engine::general_purpose, Engine as _};
 use std::fs;
-use tauri::State;
+use tauri::{State, Window};
+
+#[tauri::command]
+pub fn window_minimize(window: Window) -> Result<(), String> {
+    window.minimize().map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn window_toggle_maximize(window: Window) -> Result<(), String> {
+    if window.is_maximized().map_err(|error| error.to_string())? {
+        window.unmaximize().map_err(|error| error.to_string())
+    } else {
+        window.maximize().map_err(|error| error.to_string())
+    }
+}
+
+#[tauri::command]
+pub fn window_close(window: Window) -> Result<(), String> {
+    window.close().map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn window_start_dragging(window: Window) -> Result<(), String> {
+    window.start_dragging().map_err(|error| error.to_string())
+}
 
 #[tauri::command]
 pub fn scan_folder(root_path: String, state: State<'_, AppState>) -> Result<ScanResult, String> {
@@ -111,6 +135,20 @@ pub fn move_assets(
     let (updated, action) = actions::move_assets(&root_path, &mut catalog.assets, request)?;
     catalog.actions.push(action);
     Ok(updated)
+}
+
+#[tauri::command]
+pub fn trash_assets(
+    request: TrashRequest,
+    state: State<'_, AppState>,
+) -> Result<Vec<String>, String> {
+    let mut catalog = state
+        .catalog
+        .lock()
+        .map_err(|_| "目录状态锁定失败。".to_string())?;
+    let deleted_ids = actions::trash_assets(&mut catalog.assets, request)?;
+    catalog.actions.clear();
+    Ok(deleted_ids)
 }
 
 #[tauri::command]

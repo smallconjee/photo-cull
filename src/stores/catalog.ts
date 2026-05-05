@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia';
-import { moveAssets, scanFolder, setRating, toggleReject, undoLast, type LogicalAsset } from '../api';
+import { moveAssets, scanFolder, setRating, toggleReject, trashAssets, undoLast, type LogicalAsset } from '../api';
 
 type ViewMode = 'grid' | 'viewer';
-type FilterMode = 'all' | 'rated' | 'rejected' | 'selects' | 'star1' | 'star2' | 'star3' | 'star4' | 'star5';
+type FilterMode = 'all' | 'unsorted' | 'favorites' | 'rejected' | 'selects' | 'rated' | 'star1' | 'star2' | 'star3' | 'star4' | 'star5';
 export interface QuickMoveTarget {
   id: string;
   label: string;
@@ -91,14 +91,41 @@ function makeTarget(path: string, existingTargets: QuickMoveTarget[]): QuickMove
   };
 }
 
+function normalizePath(path: string) {
+  return path.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+}
+
+function isPathInsideFolder(path: string, folderPath: string) {
+  const normalizedPath = normalizePath(path);
+  const normalizedFolder = normalizePath(folderPath);
+  return normalizedPath === normalizedFolder || normalizedPath.startsWith(`${normalizedFolder}/`);
+}
+
+function defaultSortedFolders(rootPath: string) {
+  if (!rootPath) return [];
+  const normalizedRoot = rootPath.replace(/[\\/]+$/, '');
+  return [`${normalizedRoot}/selects`, `${normalizedRoot}/rejects`];
+}
+
+function isAssetInFolders(asset: LogicalAsset, folderPaths: string[]) {
+  return asset.files.some((file) => folderPaths.some((folderPath) => isPathInsideFolder(file.path, folderPath)));
+}
+
+function isAssetAlreadySorted(asset: LogicalAsset, rootPath: string, quickMoveTargets: QuickMoveTarget[]) {
+  return isAssetInFolders(asset, [
+    ...defaultSortedFolders(rootPath),
+    ...quickMoveTargets.map((target) => target.path)
+  ]);
+}
+
 export const useCatalogStore = defineStore('catalog', {
   state: () => ({
     rootPath: '',
     assets: [] as LogicalAsset[],
     selectedIds: [] as string[],
     focusIndex: 0,
-    viewMode: 'grid' as ViewMode,
-    filterMode: 'all' as FilterMode,
+    viewMode: 'viewer' as ViewMode,
+    filterMode: 'unsorted' as FilterMode,
     quickMoveTargets: loadQuickMoveTargets(),
     activeQuickMoveTargetId: '',
     loading: false,
@@ -107,6 +134,17 @@ export const useCatalogStore = defineStore('catalog', {
   }),
   getters: {
     filteredAssets(state): LogicalAsset[] {
+      if (state.filterMode === 'unsorted') {
+        return state.assets.filter(
+          (asset) =>
+            asset.rating === 0 &&
+            !asset.rejected &&
+            !isAssetAlreadySorted(asset, state.rootPath, state.quickMoveTargets)
+        );
+      }
+      if (state.filterMode === 'favorites') {
+        return state.assets.filter((asset) => asset.rating >= 5 && !asset.rejected);
+      }
       if (state.filterMode === 'rated') {
         return state.assets.filter((asset) => asset.rating > 0 && !asset.rejected);
       }
@@ -129,12 +167,34 @@ export const useCatalogStore = defineStore('catalog', {
       const ids = new Set(state.selectedIds);
       return state.assets.filter((asset) => ids.has(asset.id));
     },
+    selectedRejectedAssets(state): LogicalAsset[] {
+      const ids = new Set(state.selectedIds);
+      return state.assets.filter((asset) => asset.rejected && ids.has(asset.id));
+    },
+    rejectedCount(state): number {
+      return state.assets.filter((asset) => asset.rejected).length;
+    },
+    unsortedCount(state): number {
+      return state.assets.filter(
+        (asset) =>
+          asset.rating === 0 &&
+          !asset.rejected &&
+          !isAssetAlreadySorted(asset, state.rootPath, state.quickMoveTargets)
+      ).length;
+    },
     activeQuickMoveTarget(state): QuickMoveTarget | null {
       return (
         state.quickMoveTargets.find((target) => target.id === state.activeQuickMoveTargetId) ??
         state.quickMoveTargets[0] ??
         null
       );
+    },
+    albumCounts(state): Record<string, number> {
+      const counts: Record<string, number> = {};
+      for (const target of state.quickMoveTargets) {
+        counts[target.id] = state.assets.filter((asset) => isAssetInFolders(asset, [target.path])).length;
+      }
+      return counts;
     }
   },
   actions: {
@@ -146,8 +206,10 @@ export const useCatalogStore = defineStore('catalog', {
         this.rootPath = result.rootPath;
         this.assets = result.assets;
         this.warnings = result.warnings;
-        this.focusIndex = 0;
-        this.selectedIds = result.assets[0] ? [result.assets[0].id] : [];
+        this.selectedIds = [];
+        this.viewMode = 'viewer';
+        this.filterMode = 'unsorted';
+        this.focus(0);
         this.status = `已加载 ${result.assets.length} 张逻辑照片。`;
       } catch (error) {
         this.status = `扫描失败：${String(error)}`;
@@ -159,12 +221,9 @@ export const useCatalogStore = defineStore('catalog', {
       const count = this.filteredAssets.length;
       if (count === 0) {
         this.focusIndex = 0;
-        this.selectedIds = [];
         return;
       }
       this.focusIndex = Math.max(0, Math.min(index, count - 1));
-      const asset = this.filteredAssets[this.focusIndex];
-      this.selectedIds = asset ? [asset.id] : [];
     },
     focusNext() {
       this.focus(this.focusIndex + 1);
@@ -177,7 +236,37 @@ export const useCatalogStore = defineStore('catalog', {
     },
     setFilterMode(mode: FilterMode) {
       this.filterMode = mode;
+      this.selectedIds = [];
       this.focus(0);
+    },
+    openRejectedQueue() {
+      this.viewMode = 'grid';
+      this.setFilterMode('rejected');
+    },
+    isSelected(assetId: string) {
+      return this.selectedIds.includes(assetId);
+    },
+    toggleSelection(assetId: string) {
+      if (this.selectedIds.includes(assetId)) {
+        this.selectedIds = this.selectedIds.filter((id) => id !== assetId);
+      } else {
+        this.selectedIds = [...this.selectedIds, assetId];
+      }
+    },
+    selectAllFiltered() {
+      this.selectedIds = this.filteredAssets.map((asset) => asset.id);
+      this.status = `已选择 ${this.selectedIds.length} 张。`;
+    },
+    clearSelection() {
+      this.selectedIds = [];
+      this.status = '已清空选择。';
+    },
+    focusOrToggleTrashSelection(index: number) {
+      this.focus(index);
+      const asset = this.filteredAssets[index];
+      if (this.filterMode === 'rejected' && asset) {
+        this.toggleSelection(asset.id);
+      }
     },
     async rateFocused(rating: number) {
       const asset = this.focusedAsset;
@@ -190,6 +279,21 @@ export const useCatalogStore = defineStore('catalog', {
         asset.rejected = false;
       }
       this.status = `${asset.displayName} 已设置为 ${rating} 星。`;
+    },
+    async favoriteFocused() {
+      const asset = this.focusedAsset;
+      if (!asset) return;
+      const previousIndex = this.focusIndex;
+      const rating = asset.rating >= 5 ? 0 : 5;
+      if ('__TAURI_INTERNALS__' in window) {
+        const updated = await setRating(asset.id, rating);
+        this.replaceAsset(updated);
+      } else {
+        asset.rating = rating;
+        asset.rejected = false;
+      }
+      this.status = rating >= 5 ? `${asset.displayName} 已收藏。` : `${asset.displayName} 已取消收藏。`;
+      this.advanceAfterDecision(asset.id, previousIndex);
     },
     async rejectFocused() {
       const asset = this.focusedAsset;
@@ -204,16 +308,29 @@ export const useCatalogStore = defineStore('catalog', {
         this.status = `${asset.displayName} ${asset.rejected ? '已标记 Reject' : '已取消 Reject'}。`;
       }
     },
+    async deleteFocused() {
+      const asset = this.focusedAsset;
+      if (!asset) return;
+      const previousIndex = this.focusIndex;
+      if (!asset.rejected) {
+        await this.rejectFocused();
+      } else {
+        this.status = `${asset.displayName} 已在待删除列表。`;
+      }
+      this.advanceAfterDecision(asset.id, previousIndex);
+    },
     async moveFocused(targetKind: 'selects' | 'rejects') {
       const ids = this.selectedIds.length > 0 ? this.selectedIds : this.focusedAsset ? [this.focusedAsset.id] : [];
       if (ids.length === 0) return;
       const previousIndex = this.focusIndex;
+      const processedAssetId = this.focusedAsset?.id ?? ids[0];
       if ('__TAURI_INTERNALS__' in window) {
         const updated = await moveAssets({ assetIds: ids, targetKind });
         updated.forEach((asset) => this.replaceAsset(asset));
       }
+      this.selectedIds = this.selectedIds.filter((id) => !ids.includes(id));
       this.status = `已移动 ${ids.length} 张到 ${targetKind}，可按 Ctrl+Z 撤销。`;
-      this.focusAfterMove(previousIndex);
+      this.advanceAfterDecision(processedAssetId, previousIndex);
     },
     addQuickMoveTarget(path: string) {
       const existing = this.quickMoveTargets.find((target) => target.path === path);
@@ -264,6 +381,7 @@ export const useCatalogStore = defineStore('catalog', {
       const ids = this.selectedIds.length > 0 ? this.selectedIds : this.focusedAsset ? [this.focusedAsset.id] : [];
       if (ids.length === 0) return;
       const previousIndex = this.focusIndex;
+      const processedAssetId = this.focusedAsset?.id ?? ids[0];
       const target =
         typeof targetIndex === 'number' ? this.quickMoveTargets[targetIndex] : this.activeQuickMoveTarget;
       if (!target) {
@@ -279,8 +397,37 @@ export const useCatalogStore = defineStore('catalog', {
         });
         updated.forEach((asset) => this.replaceAsset(asset));
       }
+      this.selectedIds = this.selectedIds.filter((id) => !ids.includes(id));
       this.status = `已移动 ${ids.length} 张到 ${target.label}，可按 Ctrl+Z 撤销。`;
-      this.focusAfterMove(previousIndex);
+      this.advanceAfterDecision(processedAssetId, previousIndex);
+    },
+    async trashSelectedRejected() {
+      const ids = this.selectedRejectedAssets.map((asset) => asset.id);
+      if (ids.length === 0) {
+        this.status = '请先在待删除里选择照片。';
+        return;
+      }
+
+      const confirmed = window.confirm(`确定将 ${ids.length} 张照片删除到回收站吗？`);
+      if (!confirmed) {
+        this.status = '已取消删除到回收站。';
+        return;
+      }
+
+      try {
+        if ('__TAURI_INTERNALS__' in window) {
+          const deletedIds = await trashAssets({ assetIds: ids });
+          this.assets = this.assets.filter((asset) => !deletedIds.includes(asset.id));
+        } else {
+          this.assets = this.assets.filter((asset) => !ids.includes(asset.id));
+        }
+      } catch (error) {
+        this.status = `删除到回收站失败：${String(error)}`;
+        return;
+      }
+      this.selectedIds = [];
+      this.focus(0);
+      this.status = `已将 ${ids.length} 张照片删除到回收站。`;
     },
     async moveFocusedByShortcut(shortcut: string) {
       const index = this.quickMoveTargets.findIndex((target) => target.shortcut === shortcut);
@@ -301,13 +448,18 @@ export const useCatalogStore = defineStore('catalog', {
         this.assets[index] = updated;
       }
     },
-    focusAfterMove(previousIndex: number) {
+    advanceAfterDecision(processedAssetId: string, previousIndex: number) {
       const count = this.filteredAssets.length;
       if (count === 0) {
         this.focus(0);
         return;
       }
-      this.focus(Math.min(previousIndex + 1, count - 1));
+      const processedIndex = this.filteredAssets.findIndex((asset) => asset.id === processedAssetId);
+      if (processedIndex >= 0) {
+        this.focus(Math.min(processedIndex + 1, count - 1));
+        return;
+      }
+      this.focus(Math.min(previousIndex, count - 1));
     }
   }
 });
