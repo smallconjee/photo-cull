@@ -3,7 +3,7 @@ mod core;
 
 use commands::{
     move_assets, preview_data_url, scan_folder, set_rating, toggle_reject, trash_assets, undo_last,
-    window_close, window_minimize, window_start_dragging, window_toggle_maximize,
+    thumbnail_file_path, window_close, window_minimize, window_start_dragging, window_toggle_maximize,
 };
 use core::catalog::CatalogState;
 use std::sync::Mutex;
@@ -31,6 +31,7 @@ pub fn run() {
             toggle_reject,
             move_assets,
             trash_assets,
+            thumbnail_file_path,
             undo_last,
             window_minimize,
             window_toggle_maximize,

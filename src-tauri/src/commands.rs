@@ -6,7 +6,8 @@ use crate::{
     AppState,
 };
 use base64::{engine::general_purpose, Engine as _};
-use std::fs;
+use image::ImageFormat;
+use std::{fs, io::Cursor, path::PathBuf};
 use tauri::{State, Window};
 
 #[tauri::command]
@@ -74,6 +75,70 @@ pub fn preview_data_url(asset_id: String, state: State<'_, AppState>) -> Result<
         "data:{mime};base64,{}",
         general_purpose::STANDARD.encode(bytes)
     )))
+}
+
+#[tauri::command]
+pub async fn thumbnail_file_path(
+    asset_id: String,
+    state: State<'_, AppState>,
+) -> Result<Option<String>, String> {
+    let (file_path, quick_hash) = {
+        let catalog = state
+            .catalog
+            .lock()
+            .map_err(|_| "目录状态锁定失败。".to_string())?;
+        let asset = catalog
+            .assets
+            .iter()
+            .find(|asset| asset.id == asset_id)
+            .ok_or_else(|| "找不到照片。".to_string())?;
+        let preview_file = asset
+            .files
+            .iter()
+            .find(|file| matches!(file.role, FileRole::Jpeg));
+
+        let Some(file) = preview_file else {
+            return Ok(None);
+        };
+
+        (file.path.clone(), file.quick_hash.clone())
+    };
+
+    tauri::async_runtime::spawn_blocking(move || build_thumbnail_file_path(file_path, quick_hash))
+        .await
+        .map_err(|error| format!("缩略图任务执行失败：{error}"))?
+}
+
+fn build_thumbnail_file_path(file_path: String, quick_hash: String) -> Result<Option<String>, String> {
+    let cache_path = thumbnail_cache_path(&quick_hash);
+    if cache_path.exists() {
+        return Ok(Some(cache_path.to_string_lossy().replace('\\', "/")));
+    }
+
+    let image = image::open(&file_path)
+        .map_err(|error| format!("生成缩略图失败：{} ({error})", file_path))?;
+    let thumbnail = image.thumbnail(420, 320);
+    let mut cursor = Cursor::new(Vec::new());
+    thumbnail
+        .write_to(&mut cursor, ImageFormat::Jpeg)
+        .map_err(|error| format!("编码缩略图失败：{} ({error})", file_path))?;
+    let bytes = cursor.into_inner();
+
+    if let Some(parent) = cache_path.parent() {
+        fs::create_dir_all(parent)
+            .map_err(|error| format!("创建缩略图缓存目录失败：{} ({error})", parent.display()))?;
+    }
+    fs::write(&cache_path, &bytes)
+        .map_err(|error| format!("写入缩略图缓存失败：{} ({error})", cache_path.display()))?;
+
+    Ok(Some(cache_path.to_string_lossy().replace('\\', "/")))
+}
+
+fn thumbnail_cache_path(quick_hash: &str) -> PathBuf {
+    std::env::temp_dir()
+        .join("photo-cull")
+        .join("thumbnails")
+        .join(format!("{quick_hash}-420.jpg"))
 }
 
 #[tauri::command]

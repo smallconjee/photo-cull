@@ -48,6 +48,10 @@ pub fn scan_files(root: &Path) -> Result<(Vec<AssetFile>, Vec<String>), String> 
 }
 
 fn inspect_file(path: &Path) -> Result<Option<AssetFile>, String> {
+    if should_skip_file(path) {
+        return Ok(None);
+    }
+
     let ext = path
         .extension()
         .and_then(|value| value.to_str())
@@ -91,6 +95,29 @@ fn inspect_file(path: &Path) -> Result<Option<AssetFile>, String> {
     }))
 }
 
+fn should_skip_file(path: &Path) -> bool {
+    let file_name = path
+        .file_name()
+        .and_then(|value| value.to_str())
+        .unwrap_or_default();
+
+    if file_name.starts_with("._") {
+        return true;
+    }
+
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        const FILE_ATTRIBUTE_HIDDEN: u32 = 0x2;
+
+        if let Ok(metadata) = fs::metadata(path) {
+            return metadata.file_attributes() & FILE_ATTRIBUTE_HIDDEN != 0;
+        }
+    }
+
+    false
+}
+
 fn classify_extension(ext: &str) -> FileRole {
     match ext {
         "jpg" | "jpeg" | "png" | "heic" | "webp" => FileRole::Jpeg,
@@ -125,5 +152,12 @@ mod tests {
         assert_eq!(classify_extension("cr3"), FileRole::Raw);
         assert_eq!(classify_extension("jpg"), FileRole::Jpeg);
         assert_eq!(classify_extension("xmp"), FileRole::Xmp);
+    }
+
+    #[test]
+    fn skips_apple_double_sidecar_files() {
+        assert!(should_skip_file(Path::new("E:/photos/.__ANA2601.JPG")));
+        assert!(should_skip_file(Path::new("E:/photos/._IMG_0001.RW2")));
+        assert!(!should_skip_file(Path::new("E:/photos/_ANA2601.JPG")));
     }
 }

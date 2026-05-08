@@ -102,6 +102,13 @@ export async function getPreviewDataUrl(assetId: string): Promise<string | null>
   return null;
 }
 
+export async function getThumbnailFilePath(assetId: string): Promise<string | null> {
+  if (isTauri) {
+    return invoke<string | null>('thumbnail_file_path', { assetId });
+  }
+  return null;
+}
+
 export async function toggleReject(assetId: string): Promise<LogicalAsset> {
   return invoke<LogicalAsset>('toggle_reject', { assetId });
 }

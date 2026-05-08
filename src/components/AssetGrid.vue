@@ -1,13 +1,108 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useCatalogStore } from '../stores/catalog';
 import PreviewImage from './PreviewImage.vue';
+import type { LogicalAsset } from '../api';
 
 const catalog = useCatalogStore();
 
 const focusedId = computed(() => catalog.focusedAsset?.id);
 const isTrashQueue = computed(() => catalog.filterMode === 'rejected');
 const selectedRejectedCount = computed(() => catalog.selectedRejectedAssets.length);
+
+const gridRef = ref<HTMLElement | null>(null);
+const scrollTop = ref(0);
+const viewportHeight = ref(1);
+const viewportWidth = ref(1);
+let resizeObserver: ResizeObserver | null = null;
+
+const gap = 12;
+const horizontalPadding = 40;
+const cardHeight = 186;
+const minCardWidth = 190;
+const rowHeight = cardHeight + gap;
+const overscanRows = 2;
+
+const contentWidth = computed(() => Math.max(1, viewportWidth.value - horizontalPadding));
+const columnCount = computed(() =>
+  Math.max(1, Math.floor((contentWidth.value + gap) / (minCardWidth + gap)))
+);
+const columnWidth = computed(() =>
+  Math.max(120, (contentWidth.value - (columnCount.value - 1) * gap) / columnCount.value)
+);
+const rowCount = computed(() => Math.ceil(catalog.filteredAssets.length / columnCount.value));
+const totalHeight = computed(() => Math.max(0, rowCount.value * rowHeight - gap));
+
+interface VisibleAsset {
+  asset: LogicalAsset;
+  index: number;
+  top: number;
+  left: number;
+  width: number;
+}
+
+const visibleAssets = computed<VisibleAsset[]>(() => {
+  const startRow = Math.max(0, Math.floor(scrollTop.value / rowHeight) - overscanRows);
+  const endRow = Math.min(
+    rowCount.value,
+    Math.ceil((scrollTop.value + viewportHeight.value) / rowHeight) + overscanRows
+  );
+  const startIndex = startRow * columnCount.value;
+  const endIndex = Math.min(catalog.filteredAssets.length, endRow * columnCount.value);
+  const items: VisibleAsset[] = [];
+
+  for (let index = startIndex; index < endIndex; index += 1) {
+    const asset = catalog.filteredAssets[index];
+    if (!asset) continue;
+    const row = Math.floor(index / columnCount.value);
+    const column = index % columnCount.value;
+    items.push({
+      asset,
+      index,
+      top: row * rowHeight,
+      left: column * (columnWidth.value + gap),
+      width: columnWidth.value
+    });
+  }
+
+  return items;
+});
+
+function measureGrid() {
+  const element = gridRef.value;
+  if (!element) return;
+  viewportHeight.value = element.clientHeight;
+  viewportWidth.value = element.clientWidth;
+  scrollTop.value = element.scrollTop;
+}
+
+function handleScroll() {
+  if (!gridRef.value) return;
+  scrollTop.value = gridRef.value.scrollTop;
+}
+
+onMounted(() => {
+  void nextTick(() => {
+    measureGrid();
+    if (!gridRef.value) return;
+    resizeObserver = new ResizeObserver(measureGrid);
+    resizeObserver.observe(gridRef.value);
+  });
+});
+
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect();
+});
+
+watch(
+  () => [catalog.filterMode, catalog.filteredAssets.length],
+  () => {
+    void nextTick(() => {
+      if (gridRef.value) gridRef.value.scrollTop = 0;
+      measureGrid();
+    });
+  }
+);
 </script>
 
 <template>
@@ -38,38 +133,44 @@ const selectedRejectedCount = computed(() => catalog.selectedRejectedAssets.leng
       <p>首版会识别 RAW / JPG / XMP，并按同名文件合并成逻辑照片。</p>
     </section>
 
-    <section v-else class="asset-grid">
+    <section v-else ref="gridRef" class="asset-grid" @scroll="handleScroll">
+      <div class="asset-grid-spacer" :style="{ height: `${totalHeight}px` }">
       <article
-        v-for="(asset, index) in catalog.filteredAssets"
-        :key="asset.id"
+        v-for="item in visibleAssets"
+        :key="item.asset.id"
         class="asset-card"
+        :style="{
+          transform: `translate3d(${item.left}px, ${item.top}px, 0)`,
+          width: `${item.width}px`
+        }"
         :class="{
-          focused: asset.id === focusedId,
-          rejected: asset.rejected,
-          selected: catalog.isSelected(asset.id),
+          focused: item.asset.id === focusedId,
+          rejected: item.asset.rejected,
+          selected: catalog.isSelected(item.asset.id),
           'trash-queue-card': isTrashQueue
         }"
         tabindex="0"
-        @click="catalog.focusOrToggleTrashSelection(index)"
+        @click="catalog.focusOrToggleTrashSelection(item.index)"
         @dblclick="catalog.setViewMode('viewer')"
       >
         <div class="thumb">
-          <PreviewImage :asset="asset" mode="thumb" />
+          <PreviewImage :asset="item.asset" mode="thumb" />
           <label v-if="isTrashQueue" class="selection-check" @click.stop>
             <input
               type="checkbox"
-              :checked="catalog.isSelected(asset.id)"
-              @change="catalog.toggleSelection(asset.id)"
+              :checked="catalog.isSelected(item.asset.id)"
+              @change="catalog.toggleSelection(item.asset.id)"
             />
           </label>
-          <span v-if="asset.rejected" class="reject-badge">Reject</span>
-          <span v-else-if="asset.rating > 0" class="rating-badge">{{ '★'.repeat(asset.rating) }}</span>
+          <span v-if="item.asset.rejected" class="reject-badge">Reject</span>
+          <span v-else-if="item.asset.rating > 0" class="rating-badge">{{ '★'.repeat(item.asset.rating) }}</span>
         </div>
         <footer>
-          <strong>{{ asset.displayName }}</strong>
-          <small>{{ asset.files.map((file) => file.ext.toUpperCase()).join(' + ') }}</small>
+          <strong>{{ item.asset.displayName }}</strong>
+          <small>{{ item.asset.files.map((file) => file.ext.toUpperCase()).join(' + ') }}</small>
         </footer>
       </article>
+      </div>
     </section>
   </main>
 </template>

@@ -1,6 +1,6 @@
 [package]
 name = "photo-cull"
-version = "0.1.0"
+version = "1.0.0"
 description = "A keyboard-first local photo culling tool."
 authors = ["Photo Cull"]
 edition = "2021"
@@ -20,4 +20,5 @@ tauri-plugin-dialog = "2"
 uuid = { version = "1", features = ["v4", "serde"] }
 walkdir = "2"
 base64 = "0.22"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 windows = { version = "0.61.3", features = ["Win32_Foundation", "Win32_UI_Shell"] }
