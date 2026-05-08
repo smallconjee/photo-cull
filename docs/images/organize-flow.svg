@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc">
+  <title id="title">Photo Cull 整理流界面示意图</title>
+  <desc id="desc">暗色 Windows 桌面界面，左侧筛选，中间照片预览，右侧相册目标，底部快捷操作。</desc>
+  <defs>
+    <linearGradient id="photo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#264d73"/>
+      <stop offset="0.45" stop-color="#d79563"/>
+      <stop offset="1" stop-color="#17191f"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b1b1d"/>
+      <stop offset="1" stop-color="#0f0f11"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="22" stdDeviation="24" flood-color="#000" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="720" rx="24" fill="#0f0f11"/>
+  <rect x="1" y="1" width="1198" height="718" rx="23" fill="none" stroke="#2a2a2a"/>
+
+  <rect x="0" y="0" width="1200" height="72" rx="24" fill="url(#glass)"/>
+  <rect x="18" y="18" width="38" height="38" rx="10" fill="#1f2d4a"/>
+  <rect x="24" y="24" width="26" height="19" rx="4" fill="#7aa7ff"/>
+  <path d="M26 43 L34 35 L40 41 L45 33 L50 43 Z" fill="#f0d28a"/>
+  <text x="72" y="31" fill="#f6f6f6" font-family="Segoe UI, sans-serif" font-size="18" font-weight="700">Photo Cull</text>
+  <text x="72" y="53" fill="#a0a0a0" font-family="Segoe UI, sans-serif" font-size="13">打开照片文件夹开始筛选</text>
+  <rect x="870" y="19" width="108" height="38" rx="10" fill="#f2f2f2"/>
+  <text x="898" y="44" fill="#111" font-family="Segoe UI, sans-serif" font-size="16" font-weight="800">打开文件夹</text>
+  <rect x="990" y="19" width="86" height="38" rx="10" fill="#171717" stroke="#2a2a2a"/>
+  <text x="1017" y="44" fill="#f2f2f2" font-family="Segoe UI, sans-serif" font-size="16" font-weight="700">缩略图</text>
+  <text x="1096" y="44" fill="#d9d9d9" font-family="Georgia, serif" font-size="14" letter-spacing="5">UNSORTED</text>
+
+  <rect x="0" y="72" width="180" height="586" fill="#151515" stroke="#242424"/>
+  <text x="22" y="112" fill="#747474" font-family="Segoe UI, sans-serif" font-size="13" font-weight="800" letter-spacing="6">LIBRARY</text>
+  <rect x="18" y="130" width="144" height="38" rx="9" fill="#f2f2f2"/>
+  <text x="36" y="155" fill="#111" font-family="Segoe UI, sans-serif" font-size="15" font-weight="800">未整理</text>
+  <text x="134" y="155" fill="#111" font-family="Segoe UI, sans-serif" font-size="13" font-weight="800">89</text>
+  <text x="36" y="214" fill="#e8e8e8" font-family="Segoe UI, sans-serif" font-size="15" font-weight="700">收藏</text>
+  <text x="134" y="214" fill="#777" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700">0</text>
+  <text x="36" y="258" fill="#e8e8e8" font-family="Segoe UI, sans-serif" font-size="15" font-weight="700">待删除</text>
+  <text x="134" y="258" fill="#777" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700">0</text>
+  <text x="22" y="336" fill="#747474" font-family="Segoe UI, sans-serif" font-size="13" font-weight="800" letter-spacing="6">KEYS</text>
+  <rect x="24" y="358" width="28" height="24" rx="6" fill="#202020" stroke="#3a3a3a"/>
+  <text x="33" y="375" fill="#fff" font-family="Segoe UI, sans-serif" font-size="12">←</text>
+  <rect x="58" y="358" width="28" height="24" rx="6" fill="#202020" stroke="#3a3a3a"/>
+  <text x="67" y="375" fill="#fff" font-family="Segoe UI, sans-serif" font-size="12">→</text>
+  <text x="96" y="375" fill="#a0a0a0" font-family="Segoe UI, sans-serif" font-size="13">切换</text>
+  <rect x="24" y="394" width="38" height="24" rx="6" fill="#202020" stroke="#3a3a3a"/>
+  <text x="32" y="411" fill="#fff" font-family="Segoe UI, sans-serif" font-size="12" font-weight="700">Del</text>
+  <text x="72" y="411" fill="#a0a0a0" font-family="Segoe UI, sans-serif" font-size="13">待删除</text>
+
+  <rect x="180" y="72" width="770" height="586" fill="#101012"/>
+  <text x="540" y="112" fill="#d8d8d8" font-family="Georgia, serif" font-size="15" letter-spacing="8">UNSORTED</text>
+  <text x="650" y="112" fill="#fff" font-family="Segoe UI, sans-serif" font-size="16" font-weight="800">1 / 89</text>
+  <rect x="300" y="148" width="530" height="360" rx="12" fill="#171717" filter="url(#shadow)"/>
+  <rect x="322" y="170" width="486" height="316" rx="10" fill="url(#photo)"/>
+  <path d="M322 413 C420 334 474 352 548 276 C628 344 682 312 808 416 L808 486 L322 486 Z" fill="#10151a" opacity="0.78"/>
+  <circle cx="704" cy="224" r="36" fill="#ffd27a" opacity="0.85"/>
+  <text x="475" y="546" fill="#8b8b8b" font-family="Segoe UI, sans-serif" font-size="13">Delete 放入待删除</text>
+  <text x="620" y="546" fill="#8b8b8b" font-family="Segoe UI, sans-serif" font-size="13">F 收藏</text>
+  <text x="695" y="546" fill="#8b8b8b" font-family="Segoe UI, sans-serif" font-size="13">1-9 归类</text>
+
+  <rect x="950" y="72" width="250" height="586" fill="#151515" stroke="#242424"/>
+  <text x="976" y="112" fill="#747474" font-family="Segoe UI, sans-serif" font-size="13" font-weight="800" letter-spacing="6">ALBUMS</text>
+  <rect x="1094" y="92" width="78" height="38" rx="10" fill="#f2f2f2"/>
+  <text x="1110" y="117" fill="#111" font-family="Segoe UI, sans-serif" font-size="16" font-weight="900">+ New</text>
+  <rect x="974" y="154" width="202" height="42" rx="10" fill="#1a1a1a" stroke="#2a2a2a"/>
+  <rect x="986" y="162" width="26" height="26" rx="7" fill="#f2f2f2"/>
+  <text x="995" y="181" fill="#111" font-family="Segoe UI, sans-serif" font-size="13" font-weight="900">1</text>
+  <text x="1022" y="181" fill="#f2f2f2" font-family="Segoe UI, sans-serif" font-size="14" font-weight="700">精选</text>
+  <text x="1138" y="181" fill="#777" font-family="Segoe UI, sans-serif" font-size="12">0</text>
+  <rect x="974" y="208" width="202" height="42" rx="10" fill="#1a1a1a" stroke="#2a2a2a"/>
+  <rect x="986" y="216" width="26" height="26" rx="7" fill="#f2f2f2"/>
+  <text x="995" y="235" fill="#111" font-family="Segoe UI, sans-serif" font-size="13" font-weight="900">2</text>
+  <text x="1022" y="235" fill="#f2f2f2" font-family="Segoe UI, sans-serif" font-size="14" font-weight="700">交付</text>
+  <text x="1138" y="235" fill="#777" font-family="Segoe UI, sans-serif" font-size="12">0</text>
+
+  <rect x="0" y="658" width="1200" height="62" fill="#121212" stroke="#242424"/>
+  <g font-family="Segoe UI, sans-serif" font-weight="800" font-size="14">
+    <rect x="355" y="672" width="110" height="34" rx="9" fill="#1b1b1b" stroke="#2a2a2a"/>
+    <text x="384" y="694" fill="#f2f2f2">← 上一张</text>
+    <rect x="480" y="672" width="110" height="34" rx="9" fill="#1b1b1b" stroke="#2a2a2a"/>
+    <text x="510" y="694" fill="#f2f2f2">→ 下一张</text>
+    <rect x="605" y="672" width="126" height="34" rx="9" fill="#231617" stroke="#723337"/>
+    <text x="632" y="694" fill="#ff8c90">Del 待删除</text>
+    <rect x="746" y="672" width="96" height="34" rx="9" fill="#221d12" stroke="#66552b"/>
+    <text x="776" y="694" fill="#ffd27a">F 收藏</text>
+  </g>
+</svg>

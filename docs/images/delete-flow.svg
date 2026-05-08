@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="430" viewBox="0 0 1200 430" role="img" aria-labelledby="title desc">
+  <title id="title">Photo Cull 删除到回收站流程示意图</title>
+  <desc id="desc">展示 Delete 放入待删除队列、进入待删除筛选、选择照片并删除到回收站的三步流程。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#777"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="430" rx="24" fill="#0f0f11"/>
+  <rect x="1" y="1" width="1198" height="428" rx="23" fill="none" stroke="#2a2a2a"/>
+
+  <g font-family="Segoe UI, sans-serif">
+    <text x="60" y="62" fill="#f2f2f2" font-size="28" font-weight="900">安全删除流程</text>
+    <text x="60" y="92" fill="#a0a0a0" font-size="15">Photo Cull 不会在整理流里直接删除原文件。先放入待删除队列，再统一确认进入 Windows 回收站。</text>
+  </g>
+
+  <g transform="translate(70 140)">
+    <rect width="260" height="210" rx="18" fill="#171717" stroke="#2a2a2a"/>
+    <rect x="26" y="26" width="208" height="120" rx="12" fill="#263b56"/>
+    <path d="M26 120 C70 74 104 96 142 56 C178 102 200 84 234 124 L234 146 L26 146 Z" fill="#10151a" opacity="0.75"/>
+    <rect x="70" y="158" width="120" height="34" rx="9" fill="#241617" stroke="#6f3337"/>
+    <text x="103" y="181" fill="#ff8c90" font-size="15" font-weight="900" font-family="Segoe UI, sans-serif">Delete</text>
+    <text x="26" y="-18" fill="#f2f2f2" font-size="20" font-weight="900" font-family="Segoe UI, sans-serif">1. 放入待删除</text>
+  </g>
+
+  <line x1="360" y1="245" x2="470" y2="245" stroke="#777" stroke-width="3" marker-end="url(#arrow)"/>
+
+  <g transform="translate(500 140)">
+    <rect width="260" height="210" rx="18" fill="#171717" stroke="#2a2a2a"/>
+    <text x="28" y="46" fill="#747474" font-size="14" font-weight="900" letter-spacing="5" font-family="Segoe UI, sans-serif">LIBRARY</text>
+    <rect x="26" y="64" width="208" height="42" rx="10" fill="#f2f2f2"/>
+    <text x="48" y="91" fill="#111" font-size="16" font-weight="900" font-family="Segoe UI, sans-serif">待删除</text>
+    <text x="198" y="91" fill="#111" font-size="14" font-weight="900" font-family="Segoe UI, sans-serif">12</text>
+    <rect x="26" y="124" width="64" height="48" rx="8" fill="#252525" stroke="#555"/>
+    <rect x="100" y="124" width="64" height="48" rx="8" fill="#252525" stroke="#555"/>
+    <rect x="174" y="124" width="64" height="48" rx="8" fill="#252525" stroke="#555"/>
+    <text x="26" y="-18" fill="#f2f2f2" font-size="20" font-weight="900" font-family="Segoe UI, sans-serif">2. 进入待删除队列</text>
+  </g>
+
+  <line x1="790" y1="245" x2="900" y2="245" stroke="#777" stroke-width="3" marker-end="url(#arrow)"/>
+
+  <g transform="translate(930 140)">
+    <rect width="220" height="210" rx="18" fill="#171717" stroke="#2a2a2a"/>
+    <rect x="26" y="34" width="168" height="34" rx="8" fill="#1b1b1b" stroke="#2a2a2a"/>
+    <text x="76" y="56" fill="#f2f2f2" font-size="14" font-weight="800" font-family="Segoe UI, sans-serif">全选</text>
+    <rect x="26" y="84" width="168" height="34" rx="8" fill="#231617" stroke="#6f3337"/>
+    <text x="58" y="106" fill="#ff8c90" font-size="14" font-weight="900" font-family="Segoe UI, sans-serif">删除到回收站</text>
+    <path d="M82 138 h58 l-6 42 H88 z" fill="#2b2b2b" stroke="#777"/>
+    <path d="M76 138 h70" stroke="#777" stroke-width="5" stroke-linecap="round"/>
+    <text x="26" y="-18" fill="#f2f2f2" font-size="20" font-weight="900" font-family="Segoe UI, sans-serif">3. 确认后进回收站</text>
+  </g>
+</svg>
